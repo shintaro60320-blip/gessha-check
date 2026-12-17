@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月謝の未納チェック表（無料・登録なし）｜教室・サロン向け</title>
+<meta name="description" content="ピアノ・書道・英会話・学習塾など個人の教室向け。生徒を登録して、月謝を受け取った月のマスを押すだけ。過ぎた月で未納のマスが赤くなります。データはこのブラウザの中だけに保存され、外には送りません。">
+<style>
+:root{--bg:#fdf9ee;--g:#0f766e;--d:#0b3d40;--y:#f6c955;--r:#fde2e1;--rt:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--d);font:15px/1.7 "Noto Sans JP","Yu Gothic UI",system-ui,sans-serif}
+header{background:var(--d);color:#fff;padding:18px 16px}
+header .in,main{max-width:980px;margin:auto}
+header small{display:inline-block;background:var(--g);padding:1px 10px;border-radius:99px;font-size:12px}
+h1{margin:8px 0 2px;font-size:clamp(20px,5vw,28px);line-height:1.4}
+h1 span{background:linear-gradient(transparent 62%,var(--y) 62%)}
+header p{margin:0;font-size:13px;opacity:.9}
+main{padding:16px}
+section{background:#fff;border:1px solid #e6dfc9;border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+label{font-size:12px;display:flex;flex-direction:column;gap:2px}
+input,select{font:inherit;padding:6px 8px;border:1px solid #cfc6aa;border-radius:8px;background:#fff;min-width:0}
+button{font:inherit;font-weight:700;padding:7px 14px;border-radius:8px;border:0;background:var(--g);color:#fff;cursor:pointer}
+button.sub{background:#fff;color:var(--d);border:1px solid #cfc6aa;font-weight:400}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:100%}
+th,td{border:1px solid #e6dfc9;padding:4px 6px;text-align:center;white-space:nowrap;font-size:13px}
+th{background:#f6f1e1;font-weight:700}
+td.name,tr th:first-child{position:sticky;left:0;z-index:1}
+td.name{text-align:left;font-weight:700;background:#fff}
+td.cell{cursor:pointer;min-width:42px;user-select:none}
+td.paid{background:#d9f2ec;color:var(--g);font-weight:700}
+td.unpaid{background:var(--r);color:var(--rt);font-weight:700}
+td.out{background:#f3f3f3;color:#bbb;cursor:default}
+td.future{color:#aaa}
+.sum{font-weight:700}
+.note{font-size:12px;color:#5b6b6b}
+.cta{border:2px solid var(--g)}
+.cta a{color:var(--g);font-weight:700}
+.del{background:none;border:0;color:#999;padding:0 4px;font-weight:400}
+footer{text-align:center;font-size:12px;color:#7a8585;padding:10px 0 28px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<small>無料・登録なし・ブラウザだけ</small>
+<h1><span>月謝の未納チェック表</span></h1>
+<p>月謝を受け取った月のマスを押すだけ。過ぎた月で未納のマスが赤くなります。</p>
+</div></header>
+<main>
+<section>
+<h2>1. 生徒を登録する</h2>
+<div class="row">
+<label>名前<input id="nm" placeholder="例：山田さん" maxlength="20"></label>
+<label>月謝（円）<input id="fee" type="number" min="0" step="100" value="5000" style="width:110px"></label>
+<label>入会した月<input id="st" type="month"></label>
+<button id="add">追加</button>
+</div>
+<p class="note">データはこのブラウザの中（localStorage）だけに保存され、どこにも送りません。別のスマホ・パソコンとは共有されません。</p>
+</section>
+<section>
+<h2>2. 受け取った月のマスを押す</h2>
+<div class="row" style="margin-bottom:8px">
+<label>年<select id="yr"></select></label>
+<span class="note">押すたびに「済」⇔空 が切り替わります。退会した人は名前の横の × で外せます。</span>
+</div>
+<div class="wrap"><table id="tb"></table></div>
+<p class="note" id="info"></p>
+</section>
+<section class="cta">
+<h2>もっと手間を減らしたい方へ</h2>
+<p>Excel 版（生徒60人・入金の履歴つき・途中入会と退会にも対応）は <a href="https://coconala.com/contents_market/pictures/cmxrargh4031y8g0ixfq6tify" target="_blank" rel="noopener">月謝ノート（ココナラ・1,000円）</a> にあります。<br>
+「振替も管理したい」「お知らせの文面も作りたい」など、教室に合わせた表の直し・小さな自動化は <a href="https://coconala.com/services/4592093" target="_blank" rel="noopener">アプリエ（ココナラ）</a> でご相談を受けています。</p>
+</section>
+</main>
+<footer>オーダーメイドのアプリ工房 アプリエ｜この道具は生成AIを使って作り、動作を確かめています。</footer>
+<script>
+const K='gessha-check-v1';
+let D=JSON.parse(localStorage.getItem(K)||'{"s":[]}');
+const save=()=>localStorage.setItem(K,JSON.stringify(D));
+const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1;
+const $=id=>document.getElementById(id);
+$('st').value=cy+'-'+String(cm).padStart(2,'0');
+for(let y=cy-2;y<=cy+1;y++){const o=document.createElement('option');o.value=o.textContent=y;if(y===cy)o.selected=true;$('yr').appendChild(o)}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+  const y=+$('yr').value;let h='<tr><th>名前</th><th>月謝</th>';
+  for(let m=1;m<=12;m++)h+='<th>'+m+'月</th>';
+  h+='<th>未納</th></tr>';
+  let tot=0,un=0;const mt=Array(13).fill(0);
+  D.s.forEach((s,i)=>{
+    let cnt=0;h+='<tr><td class="name">'+esc(s.n)+'<button class="del" data-d="'+i+'" title="外す">×</button></td><td>'+s.f.toLocaleString()+'</td>';
+    const [sy,sm]=s.st.split('-').map(Number);
+    for(let m=1;m<=12;m++){
+      const key=y+'-'+String(m).padStart(2,'0');
+      const before=(y<sy)||(y===sy&&m<sm);
+      if(before){h+='<td class="cell out">－</td>';continue}
+      const p=s.p.includes(key);
+      const past=(y<cy)||(y===cy&&m<=cm);
+      let c='cell';
+      if(p){c+=' paid';mt[m]+=s.f;tot+=s.f}else if(past){c+=' unpaid';cnt++}else c+=' future';
+      h+='<td class="'+c+'" data-i="'+i+'" data-k="'+key+'">'+(p?'済':(past?'未':''))+'</td>';
+    }
+    un+=cnt;h+='<td class="sum" style="color:'+(cnt?'#b42318':'#0f766e')+'">'+cnt+'</td></tr>';
+  });
+  h+='<tr><th colspan="2">受け取り合計</th>';
+  for(let m=1;m<=12;m++)h+='<th>'+(mt[m]?mt[m].toLocaleString():'')+'</th>';
+  h+='<th></th></tr>';
+  $('tb').innerHTML=h;
+  const tgt=(y===cy)?document.querySelector('#tb tr th:nth-child('+(2+Math.max(1,cm-2))+')'):null;
+  const w=document.querySelector('.wrap');w.scrollLeft=tgt?Math.max(0,tgt.offsetLeft-document.querySelector('#tb tr th:first-child').offsetWidth-4):0;
+  $('info').textContent=D.s.length?(y+'年：受け取り合計 '+tot.toLocaleString()+'円／未納 '+un+'か月分'):'まだ生徒が登録されていません。上の「1. 生徒を登録する」から追加してください。';
+}
+$('add').onclick=()=>{
+  const n=$('nm').value.trim(),f=Math.max(0,parseInt($('fee').value||'0',10)),st=$('st').value;
+  if(!n||!st){alert('名前と入会した月を入れてください');return}
+  D.s.push({n,f,st,p:[]});save();$('nm').value='';render();
+};
+$('yr').onchange=render;
+$('tb').onclick=e=>{
+  const t=e.target;
+  if(t.dataset.d!==undefined){if(confirm(D.s[+t.dataset.d].n+' を表から外しますか？'))D.s.splice(+t.dataset.d,1);save();render();return}
+  if(t.dataset.k){const s=D.s[+t.dataset.i],k=t.dataset.k,j=s.p.indexOf(k);j<0?s.p.push(k):s.p.splice(j,1);save();render()}
+};
+render();
+</script>
+</body>
+</html>
