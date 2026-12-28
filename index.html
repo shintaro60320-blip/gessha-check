@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>月謝の未納チェック表（無料・登録なし）｜教室・サロン向け</title>
 <link rel="canonical" href="https://shintaro60320-blip.github.io/gessha-check/">
-<meta name="description" content="ピアノ・書道・英会話・学習塾など個人の教室向け。生徒を登録して、月謝を受け取った月のマスを押すだけ。過ぎた月で未納のマスが赤くなります。データはこのブラウザの中だけに保存され、外には送りません。">
+<meta name="description" content="ピアノ・書道・英会話・学習塾など個人の教室向け。生徒を登録して、月謝を受け取った月のマスを押すだけ。過ぎた月で未納のマスが赤、今月まだのマスが黄色になります。データはこのブラウザの中だけに保存され、外には送りません。">
 <style>
 :root{--bg:#fdf9ee;--g:#0f766e;--d:#0b3d40;--y:#f6c955;--r:#fde2e1;--rt:#b42318}
 *{box-sizing:border-box}
@@ -33,6 +33,7 @@ td.name{text-align:left;font-weight:700;background:#fff}
 td.cell{cursor:pointer;min-width:42px;user-select:none}
 td.paid{background:#d9f2ec;color:var(--g);font-weight:700}
 td.unpaid{background:var(--r);color:var(--rt);font-weight:700}
+.cur{background:#fff4cc;color:#6b4e00}
 td.out{background:#f3f3f3;color:#bbb;cursor:default}
 td.future{color:#aaa}
 .sum{font-weight:700}
@@ -47,7 +48,7 @@ footer{text-align:center;font-size:12px;color:#7a8585;padding:10px 0 28px}
 <header><div class="in">
 <small>無料・登録なし・ブラウザだけ</small>
 <h1><span>月謝の未納チェック表</span></h1>
-<p>月謝を受け取った月のマスを押すだけ。過ぎた月で未納のマスが赤くなります。</p>
+<p>月謝を受け取った月のマスを押すだけ。過ぎた月で未納のマスが赤、今月まだのマスが黄色になります。</p>
 </div></header>
 <main>
 <section>
@@ -64,7 +65,7 @@ footer{text-align:center;font-size:12px;color:#7a8585;padding:10px 0 28px}
 <h2>2. 受け取った月のマスを押す</h2>
 <div class="row" style="margin-bottom:8px">
 <label>年<select id="yr"></select></label>
-<span class="note">押すたびに「済」⇔空 が切り替わります。退会した人は名前の横の × で外せます。</span>
+<span class="note">押すたびに「済」⇔空 が切り替わります。退会した人は名前の横の × を押します（それまでの受け取りは残ります）。</span>
 </div>
 <div class="wrap"><table id="tb"></table></div>
 <p class="note" id="info"></p>
@@ -80,6 +81,8 @@ footer{text-align:center;font-size:12px;color:#7a8585;padding:10px 0 28px}
 <script>
 const K='gessha-check-v1';
 let D=JSON.parse(localStorage.getItem(K)||'{"s":[]}');
+const load=()=>{D=JSON.parse(localStorage.getItem(K)||'{"s":[]}')};
+window.addEventListener('storage',e=>{if(e.key===K){load();render()}});
 const save=()=>localStorage.setItem(K,JSON.stringify(D));
 const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1;
 const $=id=>document.getElementById(id);
@@ -92,17 +95,17 @@ function render(){
   h+='<th>未納</th></tr>';
   let tot=0,un=0;const mt=Array(13).fill(0);
   D.s.forEach((s,i)=>{
-    let cnt=0;h+='<tr><td class="name">'+esc(s.n)+'<button class="del" data-d="'+i+'" title="外す">×</button></td><td>'+s.f.toLocaleString()+'</td>';
+    let cnt=0;h+='<tr><td class="name">'+esc(s.n)+'<button class="del" data-d="'+i+'" title="'+(s.en?'退会を取り消す・消す':'退会・消す')+'">×</button>'+(s.en?'<br><small>'+s.en.replace('-','/')+' 退会</small>':'')+'</td><td>'+s.f.toLocaleString()+'</td>';
     const [sy,sm]=s.st.split('-').map(Number);
     for(let m=1;m<=12;m++){
       const key=y+'-'+String(m).padStart(2,'0');
-      const before=(y<sy)||(y===sy&&m<sm);
-      if(before){h+='<td class="cell out">－</td>';continue}
+      const before=(y<sy)||(y===sy&&m<sm)||(s.en&&key>s.en);
+      if(before&&!s.p.includes(key)){h+='<td class="cell out">－</td>';continue}
       const p=s.p.includes(key);
-      const past=(y<cy)||(y===cy&&m<=cm);
+      const past=(y<cy)||(y===cy&&m<cm),cur=y===cy&&m===cm;
       let c='cell';
-      if(p){c+=' paid';mt[m]+=s.f;tot+=s.f}else if(past){c+=' unpaid';cnt++}else c+=' future';
-      h+='<td class="'+c+'" data-i="'+i+'" data-k="'+key+'">'+(p?'済':(past?'未':''))+'</td>';
+      if(p){c+=' paid';mt[m]+=s.f;tot+=s.f}else if(past){c+=' unpaid';cnt++}else c+=cur?' cur':' future';
+      h+='<td class="'+c+'" data-i="'+i+'" data-k="'+key+'">'+(p?'済':past?'未':cur?'まだ':'')+'</td>';
     }
     un+=cnt;h+='<td class="sum" style="color:'+(cnt?'#b42318':'#0f766e')+'">'+cnt+'</td></tr>';
   });
@@ -115,15 +118,24 @@ function render(){
   $('info').textContent=D.s.length?(y+'年：受け取り合計 '+tot.toLocaleString()+'円／未納 '+un+'か月分'):'まだ生徒が登録されていません。上の「1. 生徒を登録する」から追加してください。';
 }
 $('add').onclick=()=>{
-  const n=$('nm').value.trim(),f=Math.max(0,parseInt($('fee').value||'0',10)),st=$('st').value;
+  load();const n=$('nm').value.trim(),fv=$('fee').value,f=Number(fv),st=$('st').value;
   if(!n||!st){alert('名前と入会した月を入れてください');return}
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(st)){alert('入会した月は、2026-04 の形で入れてください');return}
+  if(!/^\d+$/.test(fv)||f<=0){alert('月謝を、1円以上の数字で入れてください');return}
+  if(D.s.some(s=>s.n===n)&&!confirm('「'+n+'」はもう登録されています。同じ名前でもう1人足しますか？'))return;
   D.s.push({n,f,st,p:[]});save();$('nm').value='';render();
 };
+// ほかのタブで変わっていたら、上書きせずに読み直す
+function same(s,i){const now=localStorage.getItem(K)||'{"s":[]}';if(now===JSON.stringify(D))return true;load();render();alert('ほかの画面で表が変わっていたので、読み直しました。もう一度押してください。');return false}
 $('yr').onchange=render;
 $('tb').onclick=e=>{
   const t=e.target;
-  if(t.dataset.d!==undefined){if(confirm(D.s[+t.dataset.d].n+' を表から外しますか？'))D.s.splice(+t.dataset.d,1);save();render();return}
-  if(t.dataset.k){const s=D.s[+t.dataset.i],k=t.dataset.k,j=s.p.indexOf(k);j<0?s.p.push(k):s.p.splice(j,1);save();render()}
+  if(t.dataset.d!==undefined){const i=+t.dataset.d,s=D.s[i];if(!same(s,i))return;const ym=cy+'-'+String(cm).padStart(2,'0');
+    if(s.en){if(confirm(s.n+' の退会を取り消しますか？')){delete s.en}else if(confirm(s.n+' の記録を全部消しますか？ これまでの受け取りの合計からも消えます。'))D.s.splice(i,1);else return}
+    else if(confirm(s.n+' を今月（'+cm+'月）で退会にしますか？\n来月からの未納に数えません。これまでの受け取りは残ります。'))s.en=ym;
+    else if(confirm('退会ではなく、'+s.n+' の記録を全部消しますか？ これまでの受け取りの合計からも消えます。'))D.s.splice(i,1);else return;
+    save();render();return}
+  if(t.dataset.k){const s=D.s[+t.dataset.i],k=t.dataset.k;if(!same(s,+t.dataset.i))return;const j=s.p.indexOf(k);j<0?s.p.push(k):s.p.splice(j,1);save();render()}
 };
 render();
 </script>
